@@ -70,3 +70,8 @@ The sender hashes and preserves the original Markdown. At delivery time, short 2
 
 
 YouTube summary dispatch uses `python scripts/deliver_private_youtube.py` with `DROPS_DATA_ROOT` set to a separate private snapshot. The independent YouTube workflow never fetches `youtube/transcripts/` and never sends raw captions.
+
+
+## Link previews
+
+At Discord rendering time, retain at most one primary article, repository or video link preview per item. Keep secondary evidence links clickable using angle-bracket URL destinations, suppress GitHub Trending index cards, and show repeated destinations once. Preserve inline/fenced code and original committed Markdown/digests. Complete historical deliveries remain skipped; a changed rendered digest for a pending delivery requires existing reconciliation and never authorizes a resend. Apply this shared renderer to articles, reports and YouTube summaries.

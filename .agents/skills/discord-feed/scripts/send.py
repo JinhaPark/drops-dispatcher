@@ -15,6 +15,7 @@ import time
 import unicodedata
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 
 TABLE_FENCE_LIMIT = 1650
@@ -222,6 +223,44 @@ def _vertical_table_rows(lines: list[str]) -> list[str]:
     return output
 
 
+def render_link_previews(markdown: str) -> str:
+    """Keep one main preview; secondary sources stay clickable without cards."""
+    url = r'https?://(?:[^\s<>()]|\([^()\s<>]*\))+'
+    token = re.compile(r'(?P<code>(?P<ticks>`+).*?(?P=ticks))|\[(?P<label>[^\]\n]+)\]\((?P<link><?' + url + r'>?)\)|(?P<bare><?' + url + r'>?)')
+    segments = _markdown_segments(markdown)
+    def target(match):
+        raw = match['link'] or match['bare']
+        return raw.strip('<>') if match['link'] or raw.startswith('<') else raw.rstrip('.,;!')
+    candidates = [target(m) for fenced, text in segments if not fenced
+                  for m in token.finditer(text) if not m['code']
+                  and not (m['link'] or m['bare']).startswith('<')]
+    primary = next((u for u in candidates
+                    if not (urlsplit(u).hostname == 'github.com'
+                            and urlsplit(u).path.rstrip('/') == '/trending')), None)
+    seen: set[str] = set()
+    def replace(match):
+        if match['code']:
+            return match[0]
+        address = target(match)
+        label = match['label']
+        if address == primary and (match['link'] or match['bare']).startswith('<'):
+            return label if label and not re.search(url, label) else urlsplit(address).netloc + urlsplit(address).path
+        if address in seen:
+            suffix = match['bare'].strip('<>')[len(address):] if match['bare'] else ''
+            if label and not re.search(url, label):
+                return label
+            return urlsplit(address).netloc + urlsplit(address).path + suffix
+        seen.add(address)
+        if address == primary:
+            return match[0]
+        if label is not None:
+            return '[' + label + '](<' + address + '>)'
+        original = match['bare']
+        return '<' + address + '>' + original.strip('<>')[len(address):]
+    return ''.join(text if fenced else token.sub(replace, text)
+                   for fenced, text in segments)
+
+
 def render_for_discord(markdown: str, table_limit: int = TABLE_FENCE_LIMIT) -> str:
     """Adaptive mobile table renderer; preserve original source for hashing."""
     lines = markdown.splitlines()
@@ -263,7 +302,7 @@ def render_for_discord(markdown: str, table_limit: int = TABLE_FENCE_LIMIT) -> s
     rendered = "\n".join(output)
     if markdown.endswith("\n") and not rendered.endswith("\n"):
         rendered += "\n"
-    return rendered
+    return render_link_previews(rendered)
 
 
 def atomic(path: pathlib.Path, obj: object) -> None:
@@ -427,4 +466,5 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
 

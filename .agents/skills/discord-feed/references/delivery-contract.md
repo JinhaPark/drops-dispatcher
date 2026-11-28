@@ -50,3 +50,8 @@ Production delivery is verified only when the workflow finishes and the durable 
 ## YouTube route
 
 `youtube/summaries/*/<video_id>.md` uses the existing finance secret with stable identity `youtube:<video_id>`, independent `data/discord-youtube-deliveries.json` and `data/discord-youtube-inflight.json` on private main. Only `status: ready` and validated provenance are eligible. Raw `youtube/transcripts/<video_id>.json` is private archival material and must never enter a dispatcher snapshot or Discord message. `youtube-feed.yml` fetches only `youtube/summaries` and checkpoint data; ordinary code pushes validate only. The same durable pre-send fence, digest reconciliation, per-message receipts and uncertainty stop apply.
+
+
+## Link previews
+
+At Discord rendering time, retain at most one primary article, repository or video link preview per item. Keep secondary evidence links clickable using angle-bracket URL destinations, suppress GitHub Trending index cards, and show repeated destinations once. Preserve inline/fenced code and original committed Markdown/digests. Complete historical deliveries remain skipped; a changed rendered digest for a pending delivery requires existing reconciliation and never authorizes a resend. Apply this shared renderer to articles, reports and YouTube summaries.
