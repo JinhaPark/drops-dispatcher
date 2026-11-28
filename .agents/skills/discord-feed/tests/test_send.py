@@ -120,6 +120,47 @@ class DiscordTableRenderingTests(unittest.TestCase):
         self.assertEqual("".join(mod.chunks(rendered)), rendered)
 
 
+class LinkPreviewTests(unittest.TestCase):
+    def test_repository_keeps_preview_sources_are_suppressed_and_deduplicated(self):
+        repo = "https://github.com/elementalsouls/Claude-BugHunter"
+        source = "https://github.com/trending?utm_source=openai"
+        text = "# GitHub Trending\n\n" + repo + "\n[Source](" + source + ")\n[Again](" + source + ")\n" + repo
+        rendered = mod.render_for_discord(text)
+        self.assertEqual(rendered.count(repo), 1)
+        self.assertEqual(rendered.count(source), 1)
+        self.assertIn("[Source](<" + source + ">)", rendered)
+        self.assertIn(repo + "\n", rendered)
+        self.assertIn("Again", rendered)
+
+    def test_article_primary_and_code_are_preserved(self):
+        source = "# [Article](https://example.org/article)\n[Evidence](https://example.org/source)\n`https://example.org/code`\n```text\nhttps://example.org/fenced\n```\n"
+        rendered = mod.render_for_discord(source)
+        self.assertIn("[Article](https://example.org/article)", rendered)
+        self.assertIn("[Evidence](<https://example.org/source>)", rendered)
+        self.assertIn("`https://example.org/code`", rendered)
+        self.assertIn("```text\nhttps://example.org/fenced\n```", rendered)
+        self.assertEqual(mod.render_for_discord(rendered), rendered)
+        self.assertEqual("".join(mod.chunks(rendered)), rendered)
+
+    def test_explicit_url_punctuation_code_and_suppressed_initial_source(self):
+        primary = "https://example.org/article?q=hello!"
+        source = "<https://example.org/source>\n[Article](" + primary + ")\n[" + primary + "](" + primary + ")\n``https://example.org/code``"
+        rendered = mod.render_for_discord(source)
+        self.assertIn("[Article](" + primary + ")", rendered)
+        self.assertEqual(rendered.count(primary), 1)
+        self.assertIn("``https://example.org/code``", rendered)
+        self.assertIn("<https://example.org/source>", rendered)
+        self.assertEqual(mod.render_for_discord(rendered), rendered)
+        same = "<" + primary + ">\n[Article](" + primary + ")"
+        rendered = mod.render_for_discord(same)
+        self.assertIn("[Article](" + primary + ")", rendered)
+        self.assertEqual(rendered.count(primary), 1)
+        same = "[" + primary + "](<" + primary + ">)\n[Article](" + primary + ")"
+        rendered = mod.render_for_discord(same)
+        self.assertIn("[Article](" + primary + ")", rendered)
+        self.assertEqual(rendered.count(primary), 1)
+
+
 class DurableRecordTests(unittest.TestCase):
     def test_matching_pending_record_can_resume(self):
         record = {
@@ -152,3 +193,4 @@ class DurableRecordTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
